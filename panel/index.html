@@ -23,7 +23,6 @@
 <nav class="tabs" id="tabs">
   <button data-tab="drop" class="on">Drop</button>
   <button data-tab="templates">Templates</button>
-  <button data-tab="motion">Motion</button>
   <button data-tab="text">Text</button>
   <button data-tab="effects">Effects</button>
   <button data-tab="tools">Tools</button>
@@ -71,21 +70,6 @@
       <button id="tplrescan" class="second">Refresh</button>
     </div>
     <div class="status" id="tplstatus"></div>
-  </footer>
-</main>
-
-<!-- MOTION -->
-<main class="tab" id="tab-motion" hidden>
-  <section>
-    <div class="seg" id="mtag"><button data-v="all" class="on">All</button><button data-v="Intro">Intro</button><button data-v="Emphasis">Emphasis</button><button data-v="Showcase">Showcase</button><button data-v="Outro">Outro</button></div>
-  </section>
-  <section class="grow">
-    <div class="grid" id="motions"></div>
-    <div class="note">Keys go on the selected clips and replace that property's old keys. Undo with ⌘Z.</div>
-  </section>
-  <footer>
-    <div class="actions one"><button id="mapply" class="primary" disabled>Select a preset</button></div>
-    <div class="status" id="mstatus"></div>
   </footer>
 </main>
 
@@ -137,11 +121,15 @@
 <!-- EFFECTS -->
 <main class="tab" id="tab-effects" hidden>
   <section>
-    <div class="seg" id="fxgroup"><button data-v="Trending" class="on">Trending</button><button data-v="In / Out">In / Out</button><button data-v="Looks">Looks</button><button data-v="Arena">Arena</button></div>
+    <div class="seg" id="fxgroup"><button data-v="Trending" class="on">Trending</button><button data-v="In / Out">In / Out</button><button data-v="Motion">Motion</button><button data-v="Looks">Looks</button><button data-v="Arena">Arena</button><button data-v="Mine">Mine</button></div>
     <div class="row spread fxbar"><span class="muted" id="fxframe">Preview on Anik photos</span><div class="row"><button id="fxphotos" class="ghost" hidden>Photos</button><button id="fxgrab" class="ghost">Grab playhead frame</button></div></div>
   </section>
   <section class="grow">
     <div class="grid fxgrid" id="fx"></div>
+  </section>
+  <section class="fxsave" id="fxsave" hidden>
+    <div class="row"><input id="fxname" type="text" placeholder="Preset name, e.g. Anik warm punch" maxlength="40" spellcheck="false"><button id="fxsavebtn" class="second">Save selected clip</button></div>
+    <div class="note">Saves the clip's effects, their values and keyframes, plus any Motion / Opacity you changed. Stored on this Mac in ~/Arena Hub/My Effects.json.</div>
   </section>
   <footer>
     <div class="actions one"><button id="fxapply" class="primary" disabled>Select an effect</button></div>

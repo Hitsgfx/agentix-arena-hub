@@ -242,3 +242,14 @@ button.tog.on { background: var(--accent-soft); border-color: var(--accent); col
 .item button.danger:hover { background: #d03a43; }
 .item.asking { background: rgba(184, 50, 58, .08); }
 #dropclear { margin-left: 8px; font-size: 11px; }
+
+/* 0.7.0 · Motion presets inside Effects (preview follows "Grab playhead frame") + Mine */
+.fxgrid .mclip.photo { background-image: var(--photo, var(--frame)); }
+#fx.own .mclip.photo { background-image: var(--frame); }
+.fxgrid .card .del { flex: none; padding: 0 4px; border: 0; background: none; color: var(--text-3); font: inherit; font-size: 10.5px; cursor: pointer; }
+.fxgrid .card .del:hover { color: var(--text); }
+.fxgrid .empty { padding: 18px 10px; color: var(--text-3); font-size: 11px; text-align: center; line-height: 1.6; }
+.fxsave .row { gap: 6px; }
+.fxsave input { flex: 1; min-width: 0; height: 26px; background: var(--bg-sunk); border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: inherit; padding: 0 8px; }
+.fxsave input:focus { outline: none; border-color: var(--accent); }
+#fxgroup button { flex: 1 1 auto; min-width: 0; padding: 0 3px; white-space: nowrap; }

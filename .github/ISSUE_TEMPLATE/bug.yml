@@ -7,7 +7,7 @@ body:
     id: panel
     attributes:
       label: Which tab?
-      options: [Drop, Templates, Motion, Text, Effects, Tools, Not sure]
+      options: [Drop, Templates, Text, Effects, Tools, Not sure]
     validations: { required: true }
   - type: input
     id: version

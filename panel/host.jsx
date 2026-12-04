@@ -164,23 +164,8 @@ function ahKeys(c, keys, frame, compFor, miss) {
 function ahFrameSec(s) { var f = 1 / 30; try { f = s.getSettings().videoFrameRate.seconds || f; } catch (e) {} return f; }
 function ahMissList(miss) { var m2 = []; for (var x in miss) { if (miss.hasOwnProperty(x)) { m2.push('"' + ahEsc(x) + '"'); } } return '[' + m2.join(',') + ']'; }
 
-/* ---------- Motion: keyframe presets on the selected clips ---------- */
-function ahMotion(presetJson) {
-    try {
-        var s = app.project.activeSequence;
-        if (!s) { return '{"error":"Open a sequence first."}'; }
-        var preset = eval('(' + presetJson + ')'), sel = ahSelected(s);
-        if (!sel.length) { return '{"error":"Select one or more clips in the timeline."}'; }
-        var frame = ahFrameSec(s), miss = {};
-        for (var i = 0; i < sel.length; i++) {
-            var c = sel[i].clip;
-            ahKeys(c, preset.keys, frame, function (name) { return ahComp(c, name); }, miss);
-        }
-        return '{"ok":true,"clips":' + sel.length + ',"missing":' + ahMissList(miss) + '}';
-    } catch (e) { return ahErr(e); }
-}
-
-/* ---------- Effects: one or more effects + values + optional keyframes ---------- */
+/* ---------- Effects: one or more effects + values + optional keyframes (Motion presets = keys only, fx empty) ----------
+   set: optional static values [{comp, prop, v}] for Motion / Opacity (saved "Mine" presets) */
 // targets: [{clip, track, index}]
 function ahApplyRecipe(r, targets, s) {
     app.enableQE();
@@ -204,6 +189,12 @@ function ahApplyRecipe(r, targets, s) {
                 try { pr.setValue(list[f].props[name], true); } catch (e1) { miss[list[f].effect + ' ' + name] = 1; }
             }
         }
+        var sets = r.set || [];
+        for (var st = 0; st < sets.length; st++) {
+            var sp = ahProp(sets[st].comp === 'Motion' || sets[st].comp === 'Opacity' ? ahComp(c, sets[st].comp) : ahLastComp(c, sets[st].comp), sets[st].prop);
+            if (!sp) { miss[sets[st].comp + ' ' + sets[st].prop] = 1; continue; }
+            try { try { if (sp.isTimeVarying()) { sp.setTimeVarying(false); } } catch (e4) {} sp.setValue(sets[st].v, true); } catch (e5) { miss[sets[st].comp + ' ' + sets[st].prop] = 1; }
+        }
         if (r.keys && r.keys.length) { ahKeys(c, r.keys, frame, function (name) { return name === 'Motion' || name === 'Opacity' ? ahComp(c, name) : ahLastComp(c, name); }, miss); }
         done++;
     }
@@ -218,6 +209,66 @@ function ahEffect(recipeJson) {
         var res = ahApplyRecipe(r, sel, s);
         if (res.error) { return '{"error":"' + ahEsc(res.error) + '"}'; }
         return '{"ok":true,"clips":' + res.clips + ',"missing":' + ahMissList(res.miss) + '}';
+    } catch (e) { return ahErr(e); }
+}
+
+/* ---------- Effects › Mine: read the one selected clip's effect stack as a recipe ----------
+   fx: every added effect Premiere can add again by name, with its plain values; keys: keyframes (at = seconds from clip start);
+   set: Motion / Opacity values that differ from the defaults. Values that are not numbers / on-off / points are skipped. */
+var AH_DEF = { 'Motion': { 'Position': [0.5, 0.5], 'Scale': 100, 'Scale Width': 100, 'Rotation': 0, 'Anchor Point': [0.5, 0.5], 'Anti-flicker Filter': 0, 'Uniform Scale': true },
+               'Opacity': { 'Opacity': 100 } };
+function ahPlain(v) {
+    if (typeof v === 'boolean') { return true; }
+    if (typeof v === 'number') { return isFinite(v); }
+    if (v instanceof Array && v.length && v.length <= 4) { for (var i = 0; i < v.length; i++) { if (typeof v[i] !== 'number' || !isFinite(v[i])) { return false; } } return true; }
+    return false;
+}
+function ahSame(a, b) {
+    if (a instanceof Array && b instanceof Array) { if (a.length !== b.length) { return false; } for (var i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 0.0005) { return false; } } return true; }
+    if (typeof a === 'number' && typeof b === 'number') { return Math.abs(a - b) < 0.0005; }
+    return a === b;
+}
+function ahR(n) { return Math.round(n * 1000) / 1000; }
+function ahReadStack() {
+    try {
+        var s = app.project.activeSequence;
+        if (!s) { return '{"error":"Open a sequence first."}'; }
+        var sel = ahSelected(s);
+        if (sel.length !== 1) { return '{"error":"Select exactly one clip."}'; }
+        app.enableQE();
+        var c = sel[0].clip, tin = c.inPoint.seconds, fx = [], keys = [], set = [], skipped = 0, notAdded = [];
+        for (var i = 0; i < c.components.numItems; i++) {
+            var comp = c.components[i], name = comp.displayName, intrinsic = AH_DEF.hasOwnProperty(name);
+            if (!name || name === 'Time Remapping' || name === 'Vector Motion') { continue; }   // always there, nothing to save
+            if (!intrinsic && !qe.project.getVideoEffectByName(name)) { notAdded.push(name); continue; }   // Time Remapping, Text, Graphic... cannot be re-added
+            var props = {};
+            for (var j = 0; j < comp.properties.numItems; j++) {
+                var pr = comp.properties[j], pn = pr.displayName;
+                if (!pn || (intrinsic && !AH_DEF[name].hasOwnProperty(pn))) { continue; }
+                var tv = false;
+                try { tv = pr.isTimeVarying(); } catch (e1) {}
+                if (tv) {
+                    var ks = null;
+                    try { ks = pr.getKeys(); } catch (e2) {}
+                    for (var k = 0; ks && k < ks.length; k++) {
+                        var kv = null;
+                        try { kv = pr.getValueAtKey(ks[k]); } catch (e3) {}
+                        if (ahPlain(kv)) { keys.push({ comp: name, prop: pn, at: ahR(ks[k].seconds - tin), v: kv }); } else { skipped++; }
+                    }
+                    continue;
+                }
+                var v;
+                try { v = pr.getValue(); } catch (e4) { continue; }
+                if (v === undefined || v === null || v === '') { continue; }   // group headers
+                if (!ahPlain(v)) { skipped++; continue; }
+                if (intrinsic) { if (!ahSame(v, AH_DEF[name][pn])) { set.push({ comp: name, prop: pn, v: v }); } }
+                else { props[pn] = v; }
+            }
+            if (!intrinsic) { fx.push({ effect: name, props: props }); }
+        }
+        var clipName = '';
+        try { clipName = c.name; } catch (e5) {}
+        return ahJson({ ok: true, clip: clipName, fx: fx, keys: keys, set: set, skipped: skipped, notAdded: notAdded });
     } catch (e) { return ahErr(e); }
 }
 

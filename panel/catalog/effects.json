@@ -1,5 +1,5 @@
 {
- "note": "Effect recipes for the selected clips. fx: Premiere effects by English name (+ values). keys: optional keyframes (comp = effect or Motion/Opacity; at = seconds from clip start or 'end-0.3'). pv: preview class.",
+ "note": "Effect recipes for the selected clips. fx: Premiere effects by English name (+ values). keys: optional keyframes (comp = effect or Motion/Opacity; at = seconds from clip start or 'end-0.3'). pv: preview class. Motion group: keyframe-only presets (fx empty); pv m-<id> uses the motion preview.",
  "recipes": [
   {
    "id": "shake",
@@ -289,6 +289,239 @@
      "prop": "Scale",
      "at": 0.35,
      "v": 100
+    }
+   ]
+  },
+  {
+   "id": "m-punch-in",
+   "name": "Punch In",
+   "group": "Motion",
+   "tag": "Emphasis",
+   "desc": "Quick 100 \u2192 112% push on the first beat.",
+   "pv": "m-punch-in",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0,
+     "v": 100
+    },
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0.35,
+     "v": 112
+    }
+   ]
+  },
+  {
+   "id": "m-zoom-reveal",
+   "name": "Zoom Reveal",
+   "group": "Motion",
+   "tag": "Intro",
+   "desc": "Starts at 135% and settles to frame while fading in.",
+   "pv": "m-zoom-reveal",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0,
+     "v": 135
+    },
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0.6,
+     "v": 100
+    },
+    {
+     "comp": "Opacity",
+     "prop": "Opacity",
+     "at": 0,
+     "v": 0
+    },
+    {
+     "comp": "Opacity",
+     "prop": "Opacity",
+     "at": 0.25,
+     "v": 100
+    }
+   ]
+  },
+  {
+   "id": "m-slide-up",
+   "name": "Slide Up In",
+   "group": "Motion",
+   "tag": "Intro",
+   "desc": "Rises from below frame into place.",
+   "pv": "m-slide-up",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": 0,
+     "v": [
+      0.5,
+      1.1
+     ]
+    },
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": 0.45,
+     "v": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "comp": "Opacity",
+     "prop": "Opacity",
+     "at": 0,
+     "v": 0
+    },
+    {
+     "comp": "Opacity",
+     "prop": "Opacity",
+     "at": 0.2,
+     "v": 100
+    }
+   ]
+  },
+  {
+   "id": "m-whip-in",
+   "name": "Whip In",
+   "group": "Motion",
+   "tag": "Intro",
+   "desc": "Fast entry from the right edge.",
+   "pv": "m-whip-in",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": 0,
+     "v": [
+      1.6,
+      0.5
+     ]
+    },
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": 0.3,
+     "v": [
+      0.5,
+      0.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "m-float-card",
+   "name": "Float Card",
+   "group": "Motion",
+   "tag": "Showcase",
+   "desc": "Shrinks to a 78% card with a slight tilt. Put a background below it.",
+   "pv": "m-float-card",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0,
+     "v": 100
+    },
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0.5,
+     "v": 78
+    },
+    {
+     "comp": "Motion",
+     "prop": "Rotation",
+     "at": 0,
+     "v": 0
+    },
+    {
+     "comp": "Motion",
+     "prop": "Rotation",
+     "at": 0.5,
+     "v": -2
+    }
+   ]
+  },
+  {
+   "id": "m-ken-burns",
+   "name": "Slow Push",
+   "group": "Motion",
+   "tag": "Showcase",
+   "desc": "100 \u2192 108% across the whole clip with a small drift.",
+   "pv": "m-ken-burns",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": 0,
+     "v": 100
+    },
+    {
+     "comp": "Motion",
+     "prop": "Scale",
+     "at": "end",
+     "v": 108
+    },
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": 0,
+     "v": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": "end",
+     "v": [
+      0.485,
+      0.49
+     ]
+    }
+   ]
+  },
+  {
+   "id": "m-slide-out",
+   "name": "Slide Out Left",
+   "group": "Motion",
+   "tag": "Outro",
+   "desc": "Exits to the left in the last 0.4 s.",
+   "pv": "m-slide-out",
+   "fx": [],
+   "keys": [
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": "end-0.4",
+     "v": [
+      0.5,
+      0.5
+     ]
+    },
+    {
+     "comp": "Motion",
+     "prop": "Position",
+     "at": "end",
+     "v": [
+      -0.6,
+      0.5
+     ]
     }
    ]
   },

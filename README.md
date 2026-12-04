@@ -2,7 +2,7 @@
 
 **Arena Hub** is the UGENTIC / Soaring Media edit team's panel inside Premiere Pro. Drop in any file or link, make editable auto captions, apply effects and motion presets, and place adjustment layers and mattes without overwriting anything.
 
-**v0.6.1** · macOS · Premiere Pro 2027 · [What's new](#whats-new)
+**v0.7.0** · macOS · Premiere Pro 2027 · [What's new](#whats-new)
 
 ## Install
 
@@ -26,10 +26,9 @@ Restart Premiere → **Window › Extensions › Agentix Arena Hub**.
 |---|---|
 | **Drop** | Paste, drag or link anything: images (webp / avif / heic → PNG), video (VP9 / AV1 / webm / mkv → H.264), audio, whole folders, Google Drive / Dropbox / OneDrive links, and social links (YouTube, Instagram, TikTok, X, Facebook, Pinterest, LinkedIn, Reddit, Vimeo…). Saved to `<project>/Assets/Drops`, bin **Arena Drops**, optionally placed at the playhead. **Recent drops:** Clear the list, or ✕ a drop to remove it from the list or delete the file and its project item. |
 | **Templates** | The team's picks from the Adobe template library (Carousel 01–05, 1–4) with thumbnails and hover preview. |
-| **Motion** | Keyframe presets on the selected clips. |
 | **Text** | **Auto captions** for the whole sequence or In–Out, transcribed on your Mac, offline. One line per caption. Unsure words show in orange, and **N to check →** jumps to each one and moves the playhead there so you can listen and fix. **Spelling fixes** correct brand words automatically (ANIK, UGENTIC, CloneIQ, Clone.Studio… add your own). Every line is editable, with a live 9:16 preview and Size / Position. Place as editable Graphics text clips or as a Premiere caption track. Nothing is rendered. Also: Load SRT, Use caption track, Save SRT. |
-| **Effects** | 31 recipes in four groups (Trending, In / Out, Looks, Arena) built on Premiere 2027's effects, each with a live preview. |
-| **Tools** | Over the selected clips or In–Out: **Adjustment layer** (optionally with any Effects recipe) and **Matte & overlays** (solid, gradient, vignette, bars, Reels / TikTok / Shorts safe zone). Lands on the first free track above, adds a track if needed, never overwrites. |
+| **Effects** | 38 recipes in five groups (Trending, In / Out, Motion, Looks, Arena) built on Premiere 2027's effects and keyframes, each with a live preview. **Mine:** tune a clip in Effect Controls, select it, name it and press **Save selected clip** — its effects, values, keyframes and changed Motion / Opacity become your own preset, ready in Effects and in Tools › Adjustment layer. Kept on your Mac in `~/Arena Hub/My Effects.json`. |
+| **Tools** | Over the selected clips or In–Out: **Adjustment layer** (optionally with any Effects recipe, your own included) and **Matte & overlays** (solid, gradient, vignette, bars, Reels / TikTok / Shorts safe zone). Lands on the first free track above, adds a track if needed, never overwrites. |
 
 ## Caption style (once)
 
@@ -43,6 +42,7 @@ No template? Pick **Premiere caption track** in Style.
 
 ## What's new
 
+- **0.7.0:** Motion presets moved into Effects (Motion group; the Motion tab is gone). **Mine**: save a tuned clip as your own preset. Caption Style lists only your team and library templates, never Premiere's built-ins.
 - **0.6.1:** Place is ready as soon as Auto captions finish.
 - **0.6.0:** Auto captions, with unsure-word review and spelling fixes. Simpler Text tab with a live preview.
 - **0.5.1:** previews use bundled photos and work offline. Recent drops: Clear and ✕ delete.
@@ -51,5 +51,5 @@ No template? Pick **Premiere caption track** in Style.
 ## For maintainers
 
 - The panel lives in `panel/`. Bump `panel/version.json` and the version in `panel/CSXS/manifest.xml`, then push. Every installed panel offers the update.
-- Presets: `panel/catalog/motion.json`, `panel/catalog/effects.json`.
+- Presets: `panel/catalog/effects.json` (Motion presets are the `Motion` group: `fx: []`, keys only).
 - This repo is **public**. Keep footage, exports, `.mogrt` / `.prproj` files, client material, keys and passwords out of it. The only images here are the preview photos in `panel/assets/preview` and the README images in `docs/`.

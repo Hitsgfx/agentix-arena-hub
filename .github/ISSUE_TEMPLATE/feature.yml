@@ -7,7 +7,7 @@ body:
     id: panel
     attributes:
       label: For which tab?
-      options: [Drop, Templates, Motion, Text, Effects, Tools, A new tab]
+      options: [Drop, Templates, Text, Effects, Tools, A new tab]
     validations: { required: true }
   - type: textarea
     id: job

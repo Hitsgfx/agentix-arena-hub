@@ -1,7 +1,7 @@
 /* Agentix Arena Hub — panel logic.
    Drop: clipboard / file / folder / any link -> <project>/Assets/Drops -> "Arena Drops" bin (+ playhead).
    Templates: the team's picks from the Adobe template library.
-   Motion / Effects: catalog recipes on the selected clips. Text: editable one-line captions (Graphics clips or a caption track), nothing rendered. */
+   Effects: catalog recipes (incl. the Motion keyframe presets) + your own saved presets ("Mine") on the selected clips. Text: editable one-line captions (Graphics clips or a caption track), nothing rendered. */
 (function () {
   'use strict';
   var nodeReq = (typeof cep_node !== 'undefined' && cep_node.require) ? cep_node.require : (typeof require !== 'undefined' ? require : null);
@@ -45,7 +45,7 @@
     chip.hidden = !info.open || !info.sequence;
     chip.textContent = (info.selected || 0) + ' selected';
     chip.className = 'chip' + (info.selected ? ' accent' : '');
-    paintMotionButton(); paintFxButton(); paintDropTo();
+    paintFxButton(); paintDropTo();
   }
   $('refresh').addEventListener('click', refresh);
 
@@ -55,7 +55,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === name); });
     Array.prototype.forEach.call(document.querySelectorAll('main.tab'), function (m) { m.hidden = m.id !== 'tab-' + name; });
     if (name === 'text' && tabsSeen.text) drawPreview();
-    if (!tabsSeen[name]) { tabsSeen[name] = true; if (name === 'templates') scanTemplates(); if (name === 'motion') renderMotion(); if (name === 'text') renderText(); if (name === 'effects') renderFx(); if (name === 'tools') renderTools(); }
+    if (!tabsSeen[name]) { tabsSeen[name] = true; if (name === 'templates') scanTemplates(); if (name === 'text') renderText(); if (name === 'effects') renderFx(); if (name === 'tools') renderTools(); }
     if (name === 'tools' && tabsSeen.tools) rangeInfo();
     store('ah:tab', name);
     refresh();
@@ -423,44 +423,6 @@
   $('tpladd').addEventListener('click', addTemplate);
   $('tplrescan').addEventListener('click', scanTemplates);
 
-  // ================= MOTION =================
-  var motion = { list: readJson('catalog/motion.json').presets || [], tag: 'all', sel: null };
-  function renderMotion() {
-    var box = $('motions');
-    var list = motion.list.filter(function (m) { return motion.tag === 'all' || m.tag === motion.tag; });
-    box.innerHTML = list.map(function (m, i) {
-      return '<div class="card m-' + esc(m.id) + (motion.sel === m ? ' on' : '') + '" data-id="' + esc(m.id) + '"><div class="pv"><div class="mframe"><div class="mclip photo" style="background-image:url(&quot;' + photo(i + 3) + '&quot;)"></div></div></div>' +
-        '<div class="meta"><span class="n">' + esc(m.name) + '</span><span class="t">' + esc(m.tag) + '</span></div><div class="d">' + esc(m.desc) + '</div></div>';
-    }).join('');
-    Array.prototype.forEach.call(box.querySelectorAll('.card'), function (card) {
-      card.addEventListener('click', function () {
-        motion.sel = motion.list.filter(function (m) { return m.id === card.getAttribute('data-id'); })[0];
-        Array.prototype.forEach.call(box.querySelectorAll('.card'), function (c) { c.classList.toggle('on', c === card); });
-        paintMotionButton();
-      });
-      card.addEventListener('dblclick', applyMotion);
-    });
-  }
-  function paintMotionButton() {
-    var b = $('mapply'); if (!b) return;
-    if (!motion.sel) { b.disabled = true; b.textContent = 'Select a preset'; return; }
-    b.disabled = busy || !info.selected;
-    b.textContent = info.selected ? 'Apply ' + motion.sel.name + ' to ' + info.selected + ' clip' + (info.selected > 1 ? 's' : '') : 'Select clips in the timeline';
-  }
-  async function applyMotion() {
-    await refresh();
-    if (!motion.sel || busy) return;
-    if (!info.selected) { setStatus('mstatus', 'Select one or more clips in the timeline first.', 'warn'); return; }
-    busy = true; paintMotionButton();
-    var r = await jsx('ahMotion(' + q(JSON.stringify(motion.sel)) + ')');
-    busy = false;
-    if (r.error) setStatus('mstatus', r.error, 'bad');
-    else setStatus('mstatus', motion.sel.name + ' on ' + r.clips + ' clip' + (r.clips === 1 ? '' : 's') + (r.missing.length ? '. Skipped: ' + r.missing.join(', ') : '. Play it back.'), r.missing.length ? 'warn' : 'ok');
-    paintMotionButton();
-  }
-  segValue('mtag', function (v) { motion.tag = v; renderMotion(); });
-  $('mapply').addEventListener('click', applyMotion);
-
   // shared by Tools
   function frameWH() { return info.width && info.height ? [info.width, info.height] : [1080, 1920]; }
   function fmtT(s) { var m = Math.floor(s / 60), r = Math.floor(s - m * 60); return m + ':' + (r < 10 ? '0' : '') + r; }
@@ -528,25 +490,14 @@
       else if (/\.mogrt$/i.test(n)) out.push(p);
     });
   }
-  function appGraphicsDirs() {
-    var out = [];
-    try {
-      fs.readdirSync('/Applications').filter(function (n) { return /^Adobe Premiere Pro/i.test(n); }).forEach(function (d) {
-        var root = path.join('/Applications', d);
-        (fs.readdirSync(root) || []).filter(function (n) { return /\.app$/i.test(n); }).forEach(function (a) { out.push(path.join(root, a, 'Contents', 'Essential Graphics')); });
-      });
-    } catch (e) {}
-    return out;
-  }
   function scanCapTemplates() {
     var found = [];
-    walkMogrt(CAP_TPL_DIR, 2, found); walkMogrt(TPL_DIR, 1, found);
-    appGraphicsDirs().forEach(function (d) { walkMogrt(d, 3, found); });
-    if (text.tpl && text.tpl !== TRACK_VALUE && fs.existsSync(text.tpl) && found.indexOf(text.tpl) < 0) found.unshift(text.tpl);
+    walkMogrt(CAP_TPL_DIR, 2, found); walkMogrt(TPL_DIR, 1, found);   // team + library templates only, never Premiere's built-ins
+    if (text.tpl && text.tpl !== TRACK_VALUE && fs.existsSync(text.tpl) && found.indexOf(text.tpl) < 0 && !/\.app\/Contents\/Essential Graphics\//.test(text.tpl)) found.unshift(text.tpl);
     var rank = function (p) { var n = path.basename(p); return p.indexOf(CAP_TPL_DIR) === 0 ? 0 : /caption|subtitle/i.test(n) ? 1 : /title|text|lower/i.test(n) ? 2 : 3; };
     text.tpls = found.filter(function (p, i) { return found.indexOf(p) === i; }).sort(function (a, b) { return rank(a) - rank(b) || path.basename(a).localeCompare(path.basename(b), undefined, { numeric: true }); });
     if (!text.tpl || (text.tpl !== TRACK_VALUE && text.tpls.indexOf(text.tpl) < 0)) text.tpl = text.tpls[0] || TRACK_VALUE;
-    var tag = function (p) { return p.indexOf(CAP_TPL_DIR) === 0 ? 'Arena' : p.indexOf(TPL_DIR) === 0 ? 'Library' : /Essential Graphics/.test(p) ? 'Premiere' : 'Custom'; };
+    var tag = function (p) { return p.indexOf(CAP_TPL_DIR) === 0 ? 'Arena' : p.indexOf(TPL_DIR) === 0 ? 'Library' : 'Custom'; };
     $('ttpl').innerHTML = text.tpls.map(function (p) { return '<option value="' + esc(p) + '"' + (p === text.tpl ? ' selected' : '') + '>' + esc(path.basename(p).replace(/\.mogrt$/i, '') + '  ·  ' + tag(p)) + '</option>'; }).join('') +
       '<option value="' + TRACK_VALUE + '"' + (text.tpl === TRACK_VALUE ? ' selected' : '') + '>Premiere caption track (no template)</option>';
     paintPlace();
@@ -847,23 +798,50 @@
   }
 
   // ================= EFFECTS =================
-  var fx = { list: readJson('catalog/effects.json').recipes || [], group: 'Trending', sel: null };
+  // Catalog recipes + "Mine": presets saved from a clip in Premiere, kept in ~/Arena Hub/My Effects.json (same recipe format).
+  var MINE_FILE = path.join(HOME, 'My Effects.json');
+  function readMine() { try { return (JSON.parse(fs.readFileSync(MINE_FILE, 'utf8')).recipes || []).map(function (r) { r.group = 'Mine'; return r; }); } catch (e) { return []; } }
+  function writeMine(list) {
+    fs.mkdirSync(HOME, { recursive: true });
+    fs.writeFileSync(MINE_FILE, JSON.stringify({ note: 'Arena Hub: your own effect presets. Same format as catalog/effects.json.', recipes: list }, null, 1));
+  }
+  var fx = { cat: readJson('catalog/effects.json').recipes || [], mine: readMine(), group: 'Trending', sel: null };
+  fx.list = fx.cat.concat(fx.mine);
+  function reloadMine() { fx.mine = readMine(); fx.list = fx.cat.concat(fx.mine); }
+  function fxCard(r, i) {
+    var uses = (r.fx || []).map(function (f) { return f.effect; }).concat(r.keys && r.keys.length ? ['keyframes'] : []).join(' + ') || 'Motion / Opacity values';
+    var pv = r.group === 'Motion'
+      ? '<div class="mframe"><div class="mclip photo"></div></div>'      // motion presets: the clip itself moves
+      : '<div class="fv"><div class="im"></div><div class="im2"></div><div class="im3"></div><div class="ov"></div><div class="ov ov2"></div></div>';
+    var cls = r.group === 'Motion' ? esc(r.pv) : 'pv-' + esc(r.pv || 'mine');
+    return '<div class="card ' + cls + (fx.sel === r ? ' on' : '') + '" data-id="' + esc(r.id) + '" title="' + esc((r.desc || '') + '\n' + uses) + '" style="--photo:url(&quot;' + photo(i) + '&quot;)">' +
+      '<div class="pv">' + pv + '</div>' +
+      '<div class="meta"><span class="n">' + esc(r.name) + '</span>' + (r.group === 'Mine' ? '<button class="del" title="Delete this preset">✕</button>' : (r.tag ? '<span class="t">' + esc(r.tag) + '</span>' : '')) + '</div></div>';
+  }
   function renderFx() {
     var list = fx.list.filter(function (r) { return r.group === fx.group; });
-    $('fx').innerHTML = list.map(function (r, i) {
-      var uses = (r.fx || []).map(function (f) { return f.effect; }).concat(r.keys && r.keys.length ? ['keyframes'] : []).join(' + ');
-      return '<div class="card pv-' + esc(r.pv) + (fx.sel === r ? ' on' : '') + '" data-id="' + esc(r.id) + '" title="' + esc(r.desc + '\n' + uses) + '" style="--photo:url(&quot;' + photo(i) + '&quot;)">' +
-        '<div class="pv"><div class="fv"><div class="im"></div><div class="im2"></div><div class="im3"></div><div class="ov"></div><div class="ov ov2"></div></div></div>' +
-        '<div class="meta"><span class="n">' + esc(r.name) + '</span></div></div>';
-    }).join('');
+    $('fxsave').hidden = fx.group !== 'Mine';
+    $('fx').innerHTML = list.length ? list.map(fxCard).join('')
+      : (fx.group === 'Mine' ? '<div class="empty" style="grid-column:1/-1">No presets yet. Tune a clip in Effect Controls, select it, name it below and press Save.</div>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('#fx .card'), function (card) {
+      var id = card.getAttribute('data-id');
       card.addEventListener('click', function () {
-        fx.sel = fx.list.filter(function (r) { return r.id === card.getAttribute('data-id'); })[0];
+        fx.sel = fx.list.filter(function (r) { return r.id === id; })[0];
         Array.prototype.forEach.call(document.querySelectorAll('#fx .card'), function (x) { x.classList.toggle('on', x === card); });
         setStatus('fxstatus', fx.sel.desc);
         paintFxButton();
       });
       card.addEventListener('dblclick', applyFx);
+      var del = card.querySelector('.del');
+      if (del) del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var r = fx.mine.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+        if (del.textContent !== 'Delete?') { del.textContent = 'Delete?'; setTimeout(function () { del.textContent = '✕'; }, 2500); return; }
+        try { writeMine(fx.mine.filter(function (x) { return x.id !== id; })); } catch (e) { setStatus('fxstatus', 'Could not delete: ' + e.message, 'bad'); return; }
+        if (fx.sel && fx.sel.id === id) fx.sel = null;
+        reloadMine(); renderFx(); paintFxButton(); if (tabsSeen.tools) renderAdjList();
+        setStatus('fxstatus', r.name + ' deleted.', 'ok');
+      });
     });
   }
   segValue('fxgroup', function (v) { fx.group = v; renderFx(); });
@@ -881,10 +859,30 @@
     var r = await jsx('ahEffect(' + q(JSON.stringify(fx.sel)) + ')');
     busy = false;
     if (r.error) setStatus('fxstatus', r.error, 'bad');
-    else setStatus('fxstatus', fx.sel.name + ' on ' + r.clips + ' clip' + (r.clips === 1 ? '' : 's') + (r.missing.length ? '. Not set: ' + r.missing.join(', ') : '. Tune it in Effect Controls.'), r.missing.length ? 'warn' : 'ok');
+    else setStatus('fxstatus', fx.sel.name + ' on ' + r.clips + ' clip' + (r.clips === 1 ? '' : 's') + (r.missing.length ? '. Not set: ' + r.missing.join(', ') : fx.sel.group === 'Motion' ? '. Keys replace that property\'s old keys; ⌘Z to undo.' : '. Tune it in Effect Controls.'), r.missing.length ? 'warn' : 'ok');
     paintFxButton();
   }
   $('fxapply').addEventListener('click', applyFx);
+  // Save: reads the selected clip's effects, values and keyframes (+ changed Motion / Opacity) into a new "Mine" preset
+  async function saveMine() {
+    var name = $('fxname').value.trim();
+    if (!name) { setStatus('fxstatus', 'Give the preset a name first.', 'warn'); $('fxname').focus(); return; }
+    await refresh();
+    if (info.selected !== 1) { setStatus('fxstatus', info.selected ? 'Select just one clip to save from.' : 'Select the clip you tuned in the timeline.', 'warn'); return; }
+    var r = await jsx('ahReadStack()');
+    if (r.error) { setStatus('fxstatus', r.error, 'bad'); return; }
+    if (!r.fx.length && !r.keys.length && !r.set.length) { setStatus('fxstatus', 'That clip has no effects or changed Motion / Opacity to save.', 'warn'); return; }
+    var rec = { id: 'mine-' + Date.now().toString(36), name: name, group: 'Mine', pv: 'mine',
+      desc: 'Saved ' + new Date().toISOString().slice(0, 10) + ' from ' + r.clip + '. ' + ([].concat(r.fx.map(function (f) { return f.effect; }), r.set.length ? ['Motion / Opacity'] : []).join(' + ') || 'keyframes') + '.',
+      fx: r.fx, keys: r.keys, set: r.set };
+    try { writeMine(fx.mine.filter(function (x) { return x.name.toLowerCase() !== name.toLowerCase(); }).concat([rec])); }
+    catch (e) { setStatus('fxstatus', 'Could not save: ' + e.message, 'bad'); return; }
+    reloadMine(); fx.sel = fx.list.filter(function (x) { return x.id === rec.id; })[0]; $('fxname').value = '';
+    renderFx(); paintFxButton(); if (tabsSeen.tools) renderAdjList();
+    setStatus('fxstatus', name + ' saved: ' + rec.desc.replace(/^Saved [^ ]+ from /, 'from ') + (r.skipped ? ' · ' + r.skipped + ' value' + (r.skipped > 1 ? 's' : '') + ' could not be read' : '') + (r.notAdded && r.notAdded.length ? ' · not saved (Premiere can\'t re-add): ' + r.notAdded.join(', ') : ''), r.skipped || (r.notAdded && r.notAdded.length) ? 'warn' : 'ok');
+  }
+  $('fxsavebtn').addEventListener('click', saveMine);
+  $('fxname').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveMine(); });
 
   // ================= TOOLS =================
   // Smart place over the selected section: adjustment layer (optionally with an Effects recipe) or a generated matte / overlay.
@@ -913,13 +911,20 @@
     $('trinfo').className = 'end';
     $('trinfo').textContent = (g.length > 1 ? g.length + ' sections · ' : '') + fmtT(a.start) + '.' + Math.floor(a.start % 1 * 10) + ' – ' + fmtT(z.end) + '.' + Math.floor(z.end % 1 * 10) + ' → ' + tr.join(', ');
   }
-  function renderTools() {
+  // Motion keys / values move the layer itself, not what is under it, so those recipes are left out
+  function adjOk(r) { return !(r.keys || []).some(function (k) { return k.comp === 'Motion'; }) && !(r.set || []).some(function (k) { return k.comp === 'Motion'; }); }
+  function renderAdjList() {
     var sel = $('adjfx');
-    sel.innerHTML = '<option value="">None (empty adjustment layer)</option>' + ['Trending', 'In / Out', 'Looks', 'Arena'].map(function (g) {
-      return '<optgroup label="' + g + '">' + fx.list.filter(function (r) { return r.group === g && !(r.keys || []).some(function (k) { return k.comp === 'Motion'; }); })      // Motion keys move the layer itself, not what is under it
-        .map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</optgroup>';
+    sel.innerHTML = '<option value="">None (empty adjustment layer)</option>' + ['Mine', 'Trending', 'In / Out', 'Looks', 'Arena'].map(function (g) {
+      var opts = fx.list.filter(function (r) { return r.group === g && adjOk(r); });
+      return opts.length ? '<optgroup label="' + g + '">' + opts.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</optgroup>' : '';
     }).join('');
     sel.value = load('ah:adjfx', '');
+    if (sel.selectedIndex < 0) sel.value = '';
+  }
+  function renderTools() {
+    var sel = $('adjfx');
+    renderAdjList();
     sel.addEventListener('change', function () { store('ah:adjfx', sel.value); });
     paintSegs(); renderMatteProps(); rangeInfo();
   }
@@ -1062,7 +1067,7 @@
   // ---------------- start ----------------
   checkUpdate();
   renderDrops();
-  showTab(load('ah:tab', 'drop'));
+  var savedTab = load('ah:tab', 'drop'); showTab(savedTab === 'motion' ? 'effects' : savedTab);   // Motion now lives in Effects
   var lastFocus = 0;
   window.addEventListener('focus', function () { var t = Date.now(); if (busy || t - lastFocus < 1200) return; lastFocus = t; refresh().then(rangeInfo);  });
 })();
